@@ -1,0 +1,20 @@
+[package]
+name = "winova-notepad"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+publish = false
+description = "Independent native tabbed WinUI text editor"
+
+[dependencies]
+tempfile = "=3.23.0"
+
+[target.'cfg(windows)'.dependencies]
+windows-reactor = "=0.101.0"
+windows = "=0.101.0"
+rfd = { version = "=0.15.4", default-features = false }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
