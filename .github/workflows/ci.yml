@@ -1,0 +1,66 @@
+name: Notepad candidate checks
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Windows x64 build and unit tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component clippy --component rustfmt
+      - run: cargo +stable generate-lockfile
+      - run: cargo +stable test --locked --all-targets
+      - run: cargo +stable clippy --locked --all-targets -- -D warnings
+        if: always()
+      - run: cargo +stable build --locked --release
+        if: always()
+      - name: Record candidate executable size
+        if: success()
+        shell: pwsh
+        run: Get-Item target/release/winova-notepad.exe | Select-Object Name,Length
+      - name: Upload dependency resolution for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-cargo-lock
+          path: Cargo.lock
+          if-no-files-found: warn
+  domain-tests:
+    name: Platform-independent document and file tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable generate-lockfile
+      - run: cargo +stable test --locked --lib
+  format:
+    name: Formatting and reproducible lockfile
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component rustfmt
+      - run: cargo +stable fmt --all -- --check
+      - name: Require reviewed lockfile
+        if: always()
+        shell: pwsh
+        run: if (!(Test-Path Cargo.lock)) { throw "Commit the reviewed Cargo.lock before merge" }
+  security:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable generate-lockfile
+      - run: cargo +stable install cargo-audit --locked
+      - run: cargo audit
+  release-readiness:
+    name: Windows UI, performance and review evidence
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Block merge until remaining mandatory evidence is reviewed
+        shell: pwsh
+        run: throw "Development preview — Windows App Runtime launch, native UI, accessibility, performance, secret scanning, dependency licenses and maintainer review evidence are not yet complete. Replace this gate with verified checks before merge."

@@ -1,0 +1,5 @@
+Winova Notepad
+
+This is a plain text document.
+Open it, edit it, then save a copy.
+Unicode: café, 日本語, 📝
